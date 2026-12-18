@@ -1,0 +1,6 @@
+output/
+cache/
+live-build/
+*.iso
+*.sha256
+*.log

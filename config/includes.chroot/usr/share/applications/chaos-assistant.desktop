@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=CHAOS Assistant
+Comment=Optional lightweight local assistant
+Exec=chaos-assistant
+Icon=chat-message
+Terminal=false
+Type=Application
+Categories=Utility;

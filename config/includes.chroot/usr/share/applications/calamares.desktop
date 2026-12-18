@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Install CHAOS OS
+Comment=Install CHAOS OS to a disk
+Exec=pkexec calamares
+Icon=system-software-install
+Terminal=false
+Type=Application
+Categories=System;Utility;

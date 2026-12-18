@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=CHAOS Control
+Comment=Centralized system settings
+Exec=chaos-control
+Icon=preferences-system
+Terminal=false
+Type=Application
+Categories=Settings;

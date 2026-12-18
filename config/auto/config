@@ -1,0 +1,16 @@
+#!/bin/sh
+lb config noauto \
+	--distribution bookworm \
+	--architectures amd64 \
+	--linux-flavours amd64 \
+	--binary-images iso-hybrid \
+	--iso-application "CHAOS OS" \
+	--iso-volume "CHAOS_OS" \
+	--iso-publisher "CHAOS OS Project" \
+	--bootappend-live "boot=live components locales=en_US.UTF-8 keyboard-layouts=us username=chaos hostname=chaos-os quiet splash" \
+	--apt-indices true \
+	--apt-recommends true \
+	--firmware-binary true \
+	--initramfs live-boot \
+	--memtest none \
+	--checksums sha256 "${@}"

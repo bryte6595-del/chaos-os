@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=CHAOS OS
+Description=CHAOS OS boot splash
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/chaos-os
+ScriptFile=/usr/share/plymouth/themes/chaos-os/chaos-os.script

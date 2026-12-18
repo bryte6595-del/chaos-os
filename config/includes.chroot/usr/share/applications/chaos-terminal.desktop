@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=CHAOS Terminal
+Comment=Terminal emulator
+Exec=xfce4-terminal
+Icon=utilities-terminal
+Terminal=false
+Type=Application
+Categories=System;TerminalEmulator;

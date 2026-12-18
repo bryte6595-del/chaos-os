@@ -1,0 +1,22 @@
+# CHAOS OS Release Checklist
+
+- [ ] Source audit passed
+- [ ] Package audit passed
+- [ ] ISO is under 3 GiB
+- [ ] ISO checksum generated
+- [ ] Legacy BIOS boot tested
+- [ ] UEFI boot tested
+- [ ] Live desktop opens
+- [ ] Calamares installer launches
+- [ ] HDD installation tested
+- [ ] SSD installation tested
+- [ ] Wi-Fi tested
+- [ ] Ethernet tested
+- [ ] Audio tested
+- [ ] Bluetooth tested
+- [ ] Printer tested
+- [ ] Suspend/resume tested
+- [ ] External display tested
+- [ ] Package updates tested
+- [ ] Firewall enabled after installation
+- [ ] Known issues published

@@ -1,0 +1,68 @@
+#!/bin/bash
+set -e
+
+chmod 0755 /usr/bin/chaos-app /usr/bin/chaos-home /usr/bin/chaos-control \
+  /usr/bin/chaos-store /usr/bin/chaos-monitor /usr/bin/chaos-network \
+  /usr/bin/chaos-security /usr/bin/chaos-update /usr/bin/chaos-assistant \
+  /usr/bin/chaos-welcome
+
+for wrapper in chaos-control chaos-store chaos-monitor chaos-network chaos-security chaos-update chaos-assistant; do
+  case "$wrapper" in
+    chaos-control) app=control ;;
+    chaos-store) app=store ;;
+    chaos-monitor) app=monitor ;;
+    chaos-network) app=network ;;
+    chaos-security) app=security ;;
+    chaos-update) app=update ;;
+    chaos-assistant) app=assistant ;;
+  esac
+  sed -i "s/APP = sys.argv\\[1\\] if len(sys.argv) > 1 else \"home\"/APP = \"${app}\"/" "/usr/bin/$wrapper"
+done
+
+mkdir -p /usr/share/plymouth/themes/chaos-os /etc/calamares/branding/chaos
+rsvg-convert -w 512 -h 512 /usr/share/chaos-os/assets/chaos-logo.svg \
+  -o /usr/share/icons/hicolor/scalable/apps/chaos-logo.png 2>/dev/null || true
+rsvg-convert -w 512 -h 512 /usr/share/chaos-os/assets/chaos-logo.svg \
+  -o /usr/share/plymouth/themes/chaos-os/chaos-logo.png
+rsvg-convert -w 1920 -h 1080 /usr/share/backgrounds/chaos-os/chaos-wallpaper.svg \
+  -o /usr/share/plymouth/themes/chaos-os/chaos-splash.png
+rsvg-convert -w 512 -h 512 /usr/share/chaos-os/assets/chaos-logo.svg \
+  -o /etc/calamares/branding/chaos/logo.png
+
+ln -sfn /usr/share/plymouth/themes/chaos-os/chaos-os.plymouth \
+  /usr/share/plymouth/themes/chaos.plymouth
+plymouth-set-default-theme chaos-os 2>/dev/null || true
+
+update-desktop-database /usr/share/applications || true
+gtk-update-icon-cache -f /usr/share/icons/hicolor 2>/dev/null || true
+mandb -q 2>/dev/null || true
+
+systemctl disable bluetooth.service 2>/dev/null || true
+systemctl disable clamav-freshclam.service 2>/dev/null || true
+systemctl disable clamav-daemon.service 2>/dev/null || true
+systemctl enable NetworkManager.service bluetooth.service cups.service ufw.service 2>/dev/null || true
+
+ufw --force reset >/dev/null 2>&1 || true
+ufw default deny incoming >/dev/null 2>&1 || true
+ufw default allow outgoing >/dev/null 2>&1 || true
+ufw --force enable >/dev/null 2>&1 || true
+
+if ! getent passwd chaos >/dev/null; then
+  useradd -m -s /bin/bash chaos
+fi
+usermod -aG sudo,adm,cdrom,dip,lpadmin,plugdev,users chaos
+echo "chaos:chaos" | chpasswd
+chmod 0440 /etc/sudoers.d 2>/dev/null || true
+
+cat >/etc/sudoers.d/chaos-live <<'EOF'
+chaos ALL=(ALL) NOPASSWD:ALL
+EOF
+chmod 0440 /etc/sudoers.d/chaos-live
+
+mkdir -p /home/chaos/Desktop
+ln -sfn /usr/share/applications/calamares.desktop /home/chaos/Desktop/install-chaos.desktop
+ln -sfn /usr/share/applications/chaos-home.desktop /home/chaos/Desktop/chaos-home.desktop
+chown -R chaos:chaos /home/chaos
+
+apt-get clean
+rm -rf /var/lib/apt/lists/*

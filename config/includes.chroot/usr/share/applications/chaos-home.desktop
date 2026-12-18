@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=CHAOS Home
+Comment=Applications and search
+Exec=chaos-home
+Icon=chaos-logo
+Terminal=false
+Type=Application
+Categories=X-XFCE;Utility;
+Keywords=launcher;search;apps;

@@ -1,0 +1,2 @@
+#!/usr/bin/python3
+exec(open("/usr/bin/chaos-app").read().replace('APP = sys.argv[1]', 'APP = "control"'))

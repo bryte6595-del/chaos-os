@@ -1,0 +1,8 @@
+#!/bin/sh
+if [ -f "$HOME/.chaos-welcome-shown" ]; then exit 0; fi
+if command -v zenity >/dev/null 2>&1; then
+  zenity --info --title="Welcome to CHAOS OS" \
+    --text="CHAOS OS is ready.\n\nOpen CHAOS Home to launch applications and search.\nUse CHAOS Control for settings and CHAOS Update for maintenance.\n\nInstall CHAOS OS from the desktop installer." \
+    --width=420 >/dev/null 2>&1 &
+fi
+touch "$HOME/.chaos-welcome-shown"

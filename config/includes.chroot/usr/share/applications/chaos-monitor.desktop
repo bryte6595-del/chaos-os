@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=CHAOS Monitor
+Comment=Hardware and performance monitoring
+Exec=chaos-monitor
+Icon=utilities-system-monitor
+Terminal=false
+Type=Application
+Categories=System;Monitor;

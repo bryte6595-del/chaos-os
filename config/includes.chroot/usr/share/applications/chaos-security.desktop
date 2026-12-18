@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=CHAOS Security
+Comment=Firewall and security tools
+Exec=chaos-security
+Icon=security-high
+Terminal=false
+Type=Application
+Categories=System;Security;

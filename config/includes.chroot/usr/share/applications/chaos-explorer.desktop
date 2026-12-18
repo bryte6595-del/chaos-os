@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=CHAOS Explorer
+Comment=Modern file manager
+Exec=thunar
+Icon=system-file-manager
+Terminal=false
+Type=Application
+Categories=System;FileManager;

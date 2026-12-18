@@ -1,0 +1,15 @@
+CHAOS OS User Guide
+
+CHAOS Home: launch applications and search
+CHAOS Explorer: browse files
+CHAOS Control: system settings
+CHAOS Store: install software
+CHAOS Terminal: command line
+CHAOS Monitor: processes, disks and sensors
+CHAOS Update: package updates
+CHAOS Network: Wi-Fi, Ethernet and Bluetooth
+CHAOS Security: firewall and malware scans
+CHAOS Assistant: optional local help
+
+Live mode autologs in as chaos with a limited demonstration password.
+After installation, Calamares creates a normal administrator account.
