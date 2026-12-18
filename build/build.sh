@@ -13,6 +13,10 @@ docker build -t "$IMAGE" "$ROOT/build"
 docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
 docker run --rm --privileged \
   --name "$CONTAINER" \
+  --dns 1.1.1.1 \
+  --dns 8.8.8.8 \
+  --add-host deb.debian.org:146.75.38.132 \
+  --add-host security.debian.org:151.101.66.132 \
   -e DEBIAN_FRONTEND=noninteractive \
   -v "$ROOT:/build" \
   -v "$ROOT/output:/build/output" \

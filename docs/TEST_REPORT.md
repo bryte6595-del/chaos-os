@@ -14,8 +14,13 @@
 
 ### Not completed
 
-- ISO assembly was not completed because repeated temporary DNS resolution
-  failures interrupted live-build at binary/installer stages.
+- ISO assembly was not completed. Repeated container and chroot repository
+  resolution failures interrupted live-build at binary preparation.
+- Calamares-only installer configuration was corrected to disable the separate
+  Debian Installer branch.
+- Explicit Docker DNS and fixed Debian repository host mappings were added to
+  the build script, but the live-build chroot did not preserve reliable
+  network resolution through repeated binary stages.
 - Legacy BIOS boot, UEFI boot, live desktop, Calamares installation,
   HDD/SSD installation and physical hardware testing require a completed ISO
   and physical or virtual hardware.
