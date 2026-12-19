@@ -11,12 +11,12 @@ SIZE=$(stat -c%s "$ISO")
 echo "ISO_SIZE=$SIZE"
 [ "$SIZE" -lt "$MAX" ] || { echo "ISO exceeds 3 GiB" >&2; exit 1; }
 
-if command -v isohybrid >/dev/null 2>&1 && command -v xorriso >/dev/null 2>&1; then
-  isohybrid --partok "$ISO" >/dev/null 2>&1 || true
-fi
-
 if command -v xorriso >/dev/null 2>&1; then
   xorriso -indev "$ISO" -pvd_info >/dev/null
+  REPORT="$(xorriso -indev "$ISO" -report_el_torito as_mkisofs 2>&1)"
+  printf '%s\n' "$REPORT"
+  grep -Eq '(^|[[:space:]])-b[[:space:]]' <<<"$REPORT" || { echo "BIOS boot entry missing" >&2; exit 1; }
+  grep -Eq '(^|[[:space:]])-e[[:space:]]' <<<"$REPORT" || { echo "UEFI boot entry missing" >&2; exit 1; }
 fi
 
 if command -v isoinfo >/dev/null 2>&1; then

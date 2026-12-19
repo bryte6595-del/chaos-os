@@ -15,6 +15,11 @@
 
 The ISO and SHA256SUMS are created in `output/`.
 
+For a staged build with separate logs for bootstrap, desktop installation and
+ISO assembly, run the **Build CHAOS OS ISO** workflow from the GitHub Actions
+tab. On success, download the `chaos-os-amd64-iso` workflow artifact. The
+workflow checks the ISO size and BIOS/UEFI boot entries before upload.
+
 ## Tests
 
 ```bash

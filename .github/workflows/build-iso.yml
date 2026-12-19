@@ -1,0 +1,88 @@
+name: Build CHAOS OS ISO
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - ".github/workflows/build-iso.yml"
+      - "build/**"
+      - "config/**"
+      - "tests/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chaos-os-iso-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Audit, build and verify ISO
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Audit shell and Python sources
+        run: ./tests/source-audit.sh
+
+      - name: Audit Debian package names
+        run: ./tests/package-audit.sh
+
+      - name: Build live-build container
+        run: docker build -t chaos-os-builder build
+
+      - name: Start persistent build container
+        run: |
+          docker run -d --privileged --network host \
+            --name chaos-os-build \
+            -e DEBIAN_FRONTEND=noninteractive \
+            -v "$GITHUB_WORKSPACE:/build" \
+            -w /build \
+            chaos-os-builder sleep infinity
+
+      - name: Configure image
+        run: |
+          docker exec chaos-os-build bash -lc \
+            './config/auto/config && lb config'
+
+      - name: Bootstrap Debian base
+        run: docker exec chaos-os-build bash -lc 'lb bootstrap'
+
+      - name: Install desktop and applications
+        run: docker exec chaos-os-build bash -lc 'lb chroot'
+
+      - name: Assemble bootable ISO
+        run: |
+          docker exec chaos-os-build bash -lc '
+            set -e
+            lb binary
+            ISO=$(find /build -maxdepth 1 -type f -name "*.iso" -print -quit)
+            [ -n "$ISO" ] || { echo "No ISO produced" >&2; exit 1; }
+            bash /build/tests/iso-audit.sh "$ISO"
+            mkdir -p /build/output
+            cp "$ISO" /build/output/chaos-os-1.0-amd64.iso
+            cd /build/output
+            sha256sum chaos-os-1.0-amd64.iso > SHA256SUMS
+          '
+
+      - name: Verify published checksum
+        working-directory: output
+        run: sha256sum --check SHA256SUMS
+
+      - name: Remove build container
+        if: always()
+        run: docker rm -f chaos-os-build || true
+
+      - name: Upload install media
+        uses: actions/upload-artifact@v4
+        with:
+          name: chaos-os-amd64-iso
+          path: |
+            output/chaos-os-1.0-amd64.iso
+            output/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14

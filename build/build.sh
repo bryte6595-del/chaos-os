@@ -20,9 +20,7 @@ docker run --rm --privileged \
   "$IMAGE" bash -lc '
 set -e
 cd /build
-rm -rf chroot cache binary.iso binary-hybrid.iso live-build-output
 ./config/auto/config
-lb clean
 lb config
 lb build
 
@@ -33,6 +31,7 @@ if [ -z "$ISO" ]; then
   exit 1
 fi
 
+bash /build/tests/iso-audit.sh "$ISO"
 cp -f "$ISO" /build/output/chaos-os-1.0-amd64.iso
 cd /build/output
 sha256sum chaos-os-1.0-amd64.iso > SHA256SUMS

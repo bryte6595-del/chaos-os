@@ -11,13 +11,19 @@ while IFS= read -r -d '' script; do
   else
     echo "Shell syntax OK: $script"
   fi
-done < <(find "$ROOT" -type f \( -name '*.sh' -o -name '*.hook.chroot' -o -path '*/auto/*' \) -print0)
+done < <(find "$ROOT" \
+  -type d \( -name .git -o -name chroot -o -name cache -o -name binary -o -name output \) -prune -o \
+  -type f \( -name '*.sh' -o -name '*.hook.chroot' -o -path '*/auto/*' \) -print0)
 
-python3 - <<'PY'
+CHAOS_ROOT="$ROOT" python3 - <<'PY'
 import ast
+import os
 from pathlib import Path
-root = Path("/root/chaos-os")
-files = list(root.rglob("*.py"))
+root = Path(os.environ["CHAOS_ROOT"])
+files = [
+    path for path in root.rglob("*.py")
+    if not {"chroot", "cache", "binary", "output", ".git"}.intersection(path.parts)
+]
 chaos_app = root / "config/includes.chroot/usr/bin/chaos-app"
 if chaos_app.exists():
     files.append(chaos_app)
