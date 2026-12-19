@@ -43,7 +43,7 @@ LB_DM_VERITY_FEC_ROOTS=""
 LB_DM_VERITY_SIGN=""
 
 # Set zsync
-LB_ZSYNC="true"
+LB_ZSYNC="false"
 
 # Control if we build binary images chrooted
 # NEVER, *EVER*, *E*V*E*R* SET THIS OPTION to false.
