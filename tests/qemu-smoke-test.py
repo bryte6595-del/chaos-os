@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+import os
+import re
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+
+ISO = Path(sys.argv[1]).resolve()
+OUT = Path(sys.argv[2]).resolve()
+OUT.mkdir(parents=True, exist_ok=True)
+
+
+def screenshot(monitor: Path, destination: Path) -> None:
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
+        client.settimeout(5)
+        client.connect(str(monitor))
+        client.recv(4096)
+        client.sendall(f"screendump {destination}\n".encode())
+        response = b""
+        while b"(qemu)" not in response:
+            response += client.recv(4096)
+
+
+def test_firmware(name: str, firmware: Path | None) -> None:
+    monitor = OUT / f"{name}.monitor"
+    image = OUT / f"{name}.ppm"
+    log = OUT / f"{name}.log"
+    monitor.unlink(missing_ok=True)
+    image.unlink(missing_ok=True)
+
+    command = [
+        "qemu-system-x86_64",
+        "-machine", "accel=tcg",
+        "-cpu", "max",
+        "-m", "2048",
+        "-smp", "2",
+        "-vga", "std",
+        "-cdrom", str(ISO),
+        "-boot", "order=d",
+        "-display", "none",
+        "-monitor", f"unix:{monitor},server,nowait",
+        "-no-reboot",
+        "-no-shutdown",
+    ]
+    if firmware is not None:
+        command.extend(["-bios", str(firmware)])
+
+    deadline = time.monotonic() + 300
+    with log.open("wb") as logfile:
+        process = subprocess.Popen(command, stdout=logfile, stderr=subprocess.STDOUT)
+        try:
+            text = ""
+            next_capture = 0.0
+            while time.monotonic() < deadline:
+                if process.poll() is not None:
+                    raise RuntimeError(f"QEMU exited early ({process.returncode})")
+                now = time.monotonic()
+                if monitor.exists() and now >= next_capture:
+                    try:
+                        screenshot(monitor, image)
+                        if image.exists() and image.stat().st_size > 10000:
+                            result = subprocess.run(
+                                ["tesseract", str(image), "stdout"],
+                                check=True,
+                                capture_output=True,
+                                text=True,
+                            )
+                            text = result.stdout
+                            if re.search(r"applications|chaos home", text, re.I):
+                                print(f"{name}: live desktop detected")
+                                print(f"{name}: screenshot saved to {image}")
+                                return
+                    except (OSError, socket.error, subprocess.CalledProcessError):
+                        pass
+                    next_capture = now + 10
+                time.sleep(2)
+            raise RuntimeError(
+                f"{name}: desktop not detected within 300 seconds; OCR was {text!r}"
+            )
+        finally:
+            process.terminate()
+            try:
+                process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+
+
+firmware_dir = Path("/usr/share/OVMF")
+uefi_candidates = sorted(firmware_dir.glob("OVMF_CODE*.fd"))
+uefi_candidates = [path for path in uefi_candidates if "4M" not in path.name]
+if not uefi_candidates:
+    raise SystemExit("OVMF UEFI firmware not found")
+
+test_firmware("bios", None)
+test_firmware("uefi", uefi_candidates[0])

@@ -28,14 +28,13 @@ chaos_app = root / "config/includes.chroot/usr/bin/chaos-app"
 if chaos_app.exists():
     files.append(chaos_app)
 for path in files:
-    if path.stat().st_mode & 0o111:
-        try:
-            text = path.read_text()
-            ast.parse(text)
-            print(f"Python syntax OK: {path}")
-        except SyntaxError as exc:
-            print(f"Python syntax failure: {path}: {exc}")
-            raise
+    try:
+        text = path.read_text()
+        ast.parse(text)
+        print(f"Python syntax OK: {path}")
+    except SyntaxError as exc:
+        print(f"Python syntax failure: {path}: {exc}")
+        raise
 PY
 
 exit "$fail"
