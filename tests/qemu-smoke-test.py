@@ -91,7 +91,6 @@ def test_firmware(name: str, firmware: Path | None) -> None:
 
 firmware_dir = Path("/usr/share/OVMF")
 uefi_candidates = sorted(firmware_dir.glob("OVMF_CODE*.fd"))
-uefi_candidates = [path for path in uefi_candidates if "4M" not in path.name]
 if not uefi_candidates:
     raise SystemExit("OVMF UEFI firmware not found")
 
