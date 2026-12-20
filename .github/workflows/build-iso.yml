@@ -78,6 +78,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf tesseract-ocr
 
+      - name: Prepare output permissions for VM test
+        run: sudo chown -R "$(id -u):$(id -g)" output
+
       - name: Boot live desktop in BIOS and UEFI virtual machines
         run: python3 tests/qemu-smoke-test.py output/chaos-os-1.0-amd64.iso output/qemu-previews
 
