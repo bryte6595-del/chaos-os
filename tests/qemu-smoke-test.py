@@ -24,15 +24,16 @@ def screenshot(monitor: Path, destination: Path) -> None:
             response += client.recv(4096)
 
 
-def send_key(monitor: Path, key: str) -> None:
+def send_key(monitor: Path, keys: str) -> str:
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
         client.settimeout(5)
         client.connect(str(monitor))
         client.recv(4096)
-        client.sendall(f"sendkey {key}\n".encode())
+        client.sendall(f"sendkey {keys}\n".encode())
         response = b""
         while b"(qemu)" not in response:
             response += client.recv(4096)
+    return response.decode(errors="replace").strip()
 
 
 def test_firmware(name: str, firmware: Path | None) -> None:
@@ -83,10 +84,16 @@ def test_firmware(name: str, firmware: Path | None) -> None:
                             )
                             text = result.stdout
                             if re.search(r"boot menu|press enter to boot", text, re.I) and now >= next_enter:
-                                send_key(monitor, "ret")
+                                hotkey_response = send_key(monitor, "l")
+                                enter_response = send_key(monitor, "ret 500")
+                                if "unknown" in hotkey_response.lower() or "unknown" in enter_response.lower():
+                                    raise RuntimeError(
+                                        f"{name}: QEMU rejected boot-menu key: "
+                                        f"{hotkey_response!r} {enter_response!r}"
+                                    )
                                 booted = True
                                 next_enter = now + 10
-                                print(f"{name}: sent Enter to live-system boot menu")
+                                print(f"{name}: selected live entry with hotkey and Enter")
                             elif booted and re.search(r"applications|chaos home", text, re.I):
                                 print(f"{name}: live desktop detected")
                                 print(f"{name}: screenshot saved to {image}")
