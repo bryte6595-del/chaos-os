@@ -77,7 +77,7 @@ def test_firmware(name: str, firmware: Path | None) -> None:
                         screenshot(monitor, image)
                         if image.exists() and image.stat().st_size > 10000:
                             result = subprocess.run(
-                                ["tesseract", str(image), "stdout"],
+                                ["tesseract", str(image), "stdout", "--psm", "6"],
                                 check=True,
                                 capture_output=True,
                                 text=True,
