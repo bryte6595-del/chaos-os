@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import os
 import re
+import shutil
 import socket
 import subprocess
 import sys
@@ -36,7 +37,10 @@ def send_key(monitor: Path, keys: str) -> str:
     return response.decode(errors="replace").strip()
 
 
-def test_firmware(name: str, firmware: Path | None) -> None:
+def test_firmware(
+    name: str,
+    firmware: tuple[Path, Path] | None,
+) -> None:
     monitor = OUT / f"{name}.monitor"
     image = OUT / f"{name}.ppm"
     log = OUT / f"{name}.log"
@@ -58,7 +62,13 @@ def test_firmware(name: str, firmware: Path | None) -> None:
         "-no-shutdown",
     ]
     if firmware is not None:
-        command.extend(["-bios", str(firmware)])
+        code, variables = firmware
+        variable_store = OUT / f"{name}-vars.fd"
+        shutil.copyfile(variables, variable_store)
+        command.extend([
+            "-drive", f"if=pflash,format=raw,unit=0,readonly=on,file={code}",
+            "-drive", f"if=pflash,format=raw,unit=1,file={variable_store}",
+        ])
 
     deadline = time.monotonic() + 300
     with log.open("wb") as logfile:
@@ -116,9 +126,14 @@ def test_firmware(name: str, firmware: Path | None) -> None:
 
 
 firmware_dir = Path("/usr/share/OVMF")
-uefi_candidates = sorted(firmware_dir.glob("OVMF_CODE*.fd"))
+uefi_candidates = [
+    (code, code.with_name(code.name.replace("CODE", "VARS", 1)))
+    for code in sorted(firmware_dir.glob("OVMF_CODE*.fd"))
+    if ".ms." not in code.name and ".secboot." not in code.name
+]
+uefi_candidates = [pair for pair in uefi_candidates if pair[1].is_file()]
 if not uefi_candidates:
-    raise SystemExit("OVMF UEFI firmware not found")
+    raise SystemExit("A matching OVMF CODE/VARS firmware pair was not found")
 
 test_firmware("bios", None)
 test_firmware("uefi", uefi_candidates[0])
