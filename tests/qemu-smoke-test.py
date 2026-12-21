@@ -93,8 +93,15 @@ def test_firmware(
                                 text=True,
                             )
                             text = result.stdout
-                            if re.search(r"boot menu|press enter to boot", text, re.I) and now >= next_enter:
-                                hotkey_response = send_key(monitor, "l")
+                            if re.search(
+                                r"boot menu|press enter to boot|enter\s*:\s*boot",
+                                text,
+                                re.I,
+                            ) and now >= next_enter:
+                                if firmware is None:
+                                    hotkey_response = send_key(monitor, "l")
+                                else:
+                                    hotkey_response = ""
                                 enter_response = send_key(monitor, "ret 500")
                                 if "unknown" in hotkey_response.lower() or "unknown" in enter_response.lower():
                                     raise RuntimeError(
