@@ -65,6 +65,7 @@ def test_firmware(name: str, firmware: Path | None) -> None:
         try:
             text = ""
             booted = False
+            next_enter = 0.0
             next_capture = 0.0
             while time.monotonic() < deadline:
                 if process.poll() is not None:
@@ -81,11 +82,11 @@ def test_firmware(name: str, firmware: Path | None) -> None:
                                 text=True,
                             )
                             text = result.stdout
-                            if not booted and re.search(r"boot menu|press enter to boot", text, re.I):
+                            if re.search(r"boot menu|press enter to boot", text, re.I) and now >= next_enter:
                                 send_key(monitor, "ret")
                                 booted = True
-                                print(f"{name}: selected live-system boot entry")
-                                next_capture = now + 15
+                                next_enter = now + 10
+                                print(f"{name}: sent Enter to live-system boot menu")
                             elif booted and re.search(r"applications|chaos home", text, re.I):
                                 print(f"{name}: live desktop detected")
                                 print(f"{name}: screenshot saved to {image}")
