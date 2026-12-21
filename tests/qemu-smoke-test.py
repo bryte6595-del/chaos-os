@@ -24,6 +24,17 @@ def screenshot(monitor: Path, destination: Path) -> None:
             response += client.recv(4096)
 
 
+def send_key(monitor: Path, key: str) -> None:
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
+        client.settimeout(5)
+        client.connect(str(monitor))
+        client.recv(4096)
+        client.sendall(f"sendkey {key}\n".encode())
+        response = b""
+        while b"(qemu)" not in response:
+            response += client.recv(4096)
+
+
 def test_firmware(name: str, firmware: Path | None) -> None:
     monitor = OUT / f"{name}.monitor"
     image = OUT / f"{name}.ppm"
@@ -53,6 +64,7 @@ def test_firmware(name: str, firmware: Path | None) -> None:
         process = subprocess.Popen(command, stdout=logfile, stderr=subprocess.STDOUT)
         try:
             text = ""
+            booted = False
             next_capture = 0.0
             while time.monotonic() < deadline:
                 if process.poll() is not None:
@@ -69,7 +81,12 @@ def test_firmware(name: str, firmware: Path | None) -> None:
                                 text=True,
                             )
                             text = result.stdout
-                            if re.search(r"applications|chaos home", text, re.I):
+                            if not booted and re.search(r"boot menu|press enter to boot", text, re.I):
+                                send_key(monitor, "ret")
+                                booted = True
+                                print(f"{name}: selected live-system boot entry")
+                                next_capture = now + 15
+                            elif booted and re.search(r"applications|chaos home", text, re.I):
                                 print(f"{name}: live desktop detected")
                                 print(f"{name}: screenshot saved to {image}")
                                 return
@@ -78,7 +95,8 @@ def test_firmware(name: str, firmware: Path | None) -> None:
                     next_capture = now + 10
                 time.sleep(2)
             raise RuntimeError(
-                f"{name}: desktop not detected within 300 seconds; OCR was {text!r}"
+                f"{name}: desktop not detected within 300 seconds; "
+                f"boot entry selected={booted}; OCR was {text!r}"
             )
         finally:
             process.terminate()
