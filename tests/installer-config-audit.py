@@ -29,7 +29,7 @@ require("dont-chroot: false" in settings, "Calamares must install into the targe
 # These modules have project-specific configuration and must be present.
 custom_modules = {
     "bootloader", "displaymanager", "fstab", "mount",
-    "packages", "services-systemd", "unpackfs", "users",
+    "packages", "partition", "services-systemd", "unpackfs", "users",
 }
 module_dir = CAL / "modules"
 for module in sorted(custom_modules):
