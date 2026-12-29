@@ -50,6 +50,8 @@ if partition_config.is_file():
     partition_text = partition_config.read_text(encoding="utf-8")
     require("initialPartitioningChoice: none" in partition_text,
             "Disk erase must never be preselected by default")
+    require("createHybridBootloaderLayout: true" in partition_text,
+            "GPT erase layout must include BIOS boot and EFI system partitions")
     require('defaultFileSystemType: "ext4"' in partition_text,
             "Default installation filesystem must be ext4")
     require('mountPoint: "/boot/efi"' in partition_text,
