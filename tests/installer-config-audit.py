@@ -47,6 +47,18 @@ if unpackfs.is_file():
         "unpackfs must use the live-build filesystem.squashfs source",
     )
 
+partition_config = module_dir / "partition.conf"
+if partition_config.is_file():
+    partition_text = partition_config.read_text(encoding="utf-8")
+    require("initialPartitioningChoice: none" in partition_text,
+            "Disk erase must never be preselected by default")
+    require('defaultFileSystemType: "ext4"' in partition_text,
+            "Default installation filesystem must be ext4")
+    require('mountPoint: "/boot/efi"' in partition_text,
+            "UEFI EFI system partition must mount at /boot/efi")
+    require('mountPoint: "/"' in partition_text,
+            "Partition layout must define a root filesystem")
+
 branding_desc = CAL / "branding/chaos/branding.desc"
 require(branding_desc.is_file(), "Missing CHAOS Calamares branding descriptor")
 
