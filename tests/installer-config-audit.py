@@ -73,10 +73,15 @@ required_sequence = (
     "initcpio", "users", "displaymanager", "initramfs",
     "bootloader", "umount",
 )
+exec_match = re.search(
+    r"(?ms)^  - exec:\\s*\\n(.*?)(?=^  - show:|\\Z)", settings
+)
+require(exec_match is not None, "Calamares execution phase is missing")
+exec_sequence = exec_match.group(1) if exec_match else ""
 positions = []
 for module in required_sequence:
     match = re.search(
-        rf"^\s+- {re.escape(module)}\s*$", settings, re.MULTILINE
+        rf"^\\s+- {re.escape(module)}\\s*$", exec_sequence, re.MULTILINE
     )
     require(match is not None, f"Calamares execution sequence is missing module: {module}")
     if match:
