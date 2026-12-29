@@ -79,7 +79,10 @@ jobs:
       - name: Install QEMU boot-test tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf tesseract-ocr
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf tesseract-ocr xorriso squashfs-tools
+
+      - name: Inspect the actual live filesystem and installer payload
+        run: python3 tests/live-image-audit.py output/chaos-os-1.0-amd64.iso
 
       - name: Prepare output permissions for VM test
         run: sudo chown -R "$(id -u):$(id -g)" output
