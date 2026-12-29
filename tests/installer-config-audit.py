@@ -59,6 +59,18 @@ if partition_config.is_file():
     require('mountPoint: "/"' in partition_text,
             "Partition layout must define a root filesystem")
 
+bootloader_config = module_dir / "bootloader.conf"
+if bootloader_config.is_file():
+    bootloader_text = bootloader_config.read_text(encoding="utf-8")
+    require('efiBootLoader: "grub"' in bootloader_text,
+            "EFI bootloader must be GRUB")
+    require('efiBootloaderId: "debian"' in bootloader_text,
+            "Debian GRUB EFI package requires the debian bootloader ID")
+    require("installHybridGRUB: true" in bootloader_text,
+            "GRUB must be installed for both BIOS and UEFI firmware")
+    require("efiBootLoaderVar:" not in bootloader_text,
+            "efiBootLoaderVar must not override the configured GRUB bootloader")
+
 branding_desc = CAL / "branding/chaos/branding.desc"
 require(branding_desc.is_file(), "Missing CHAOS Calamares branding descriptor")
 
