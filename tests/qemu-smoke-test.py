@@ -122,7 +122,7 @@ def test_firmware(
                         )
 
                         if re.search(
-                            r"boot menu|press enter to boot|enter\\s*:\\s*boot",
+                            r"boot menu|press enter to boot|enter\s*:\s*boot",
                             screen_text,
                             re.I,
                         ) and not boot_entry_selected:
@@ -143,7 +143,7 @@ def test_firmware(
                             print(f"{name}: sent boot selection keys once; waiting for Linux")
 
                         if re.search(
-                            r"applications|chaos\\s+home|file\\s+manager|terminal",
+                            r"applications|chaos\s+home|file\s+manager|terminal",
                             screen_text,
                             re.I,
                         ):
@@ -156,7 +156,7 @@ def test_firmware(
                             and selected_at is not None
                             and now - selected_at > 60
                             and re.search(
-                                r"boot menu|press enter to boot|enter\\s*:\\s*boot",
+                                r"boot menu|press enter to boot|enter\s*:\s*boot",
                                 screen_text,
                                 re.I,
                             )
