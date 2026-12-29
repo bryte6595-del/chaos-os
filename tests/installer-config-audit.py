@@ -61,7 +61,7 @@ for package in sorted(required_packages):
 # Guard against a malformed or accidentally truncated execution sequence.
 for module in ("partition", "mount", "unpackfs", "users", "bootloader", "umount"):
     require(
-        re.search(rf"^\\s+- {re.escape(module)}\\s*$", settings, re.MULTILINE) is not None,
+        re.search(rf"^\s+- {re.escape(module)}\s*$", settings, re.MULTILINE) is not None,
         f"Calamares execution sequence is missing module: {module}",
     )
 
