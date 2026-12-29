@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-import os
 import re
 import shutil
 import socket
@@ -14,27 +13,56 @@ OUT = Path(sys.argv[2]).resolve()
 OUT.mkdir(parents=True, exist_ok=True)
 
 
-def screenshot(monitor: Path, destination: Path) -> None:
+def monitor_command(monitor: Path, command: str) -> str:
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
-        client.settimeout(5)
+        client.settimeout(10)
         client.connect(str(monitor))
-        client.recv(4096)
-        client.sendall(f"screendump {destination}\n".encode())
         response = b""
         while b"(qemu)" not in response:
-            response += client.recv(4096)
+            chunk = client.recv(4096)
+            if not chunk:
+                raise RuntimeError("QEMU monitor closed before its prompt")
+            response += chunk
+        client.sendall(f"{command}\n".encode())
+        response = b""
+        while b"(qemu)" not in response:
+            chunk = client.recv(4096)
+            if not chunk:
+                break
+            response += chunk
+    return response.decode(errors="replace").strip()
+
+
+def screenshot(monitor: Path, destination: Path) -> None:
+    response = monitor_command(monitor, f"screendump {destination}")
+    if not destination.is_file() or destination.stat().st_size < 10000:
+        raise RuntimeError(
+            f"QEMU did not create a usable screenshot: {destination}; "
+            f"monitor response={response!r}"
+        )
 
 
 def send_key(monitor: Path, keys: str) -> str:
-    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
-        client.settimeout(5)
-        client.connect(str(monitor))
-        client.recv(4096)
-        client.sendall(f"sendkey {keys}\n".encode())
-        response = b""
-        while b"(qemu)" not in response:
-            response += client.recv(4096)
-    return response.decode(errors="replace").strip()
+    return monitor_command(monitor, f"sendkey {keys}")
+
+
+def read_screen(image: Path) -> str:
+    primary = subprocess.run(
+        ["tesseract", str(image), "stdout", "--psm", "6"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    if re.search(r"applications|chaos\s+home|file\s+manager|terminal", primary, re.I):
+        return primary
+
+    sparse = subprocess.run(
+        ["tesseract", str(image), "stdout", "--psm", "11"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    return "\n".join(part for part in (primary, sparse) if part)
 
 
 def test_firmware(
@@ -74,54 +102,79 @@ def test_firmware(
     with log.open("wb") as logfile:
         process = subprocess.Popen(command, stdout=logfile, stderr=subprocess.STDOUT)
         try:
-            text = ""
-            booted = False
-            next_enter = 0.0
+            screen_text = ""
+            boot_entry_selected = False
+            selected_at = None
             next_capture = 0.0
+
             while time.monotonic() < deadline:
                 if process.poll() is not None:
                     raise RuntimeError(f"QEMU exited early ({process.returncode})")
+
                 now = time.monotonic()
                 if monitor.exists() and now >= next_capture:
                     try:
                         screenshot(monitor, image)
-                        if image.exists() and image.stat().st_size > 10000:
-                            result = subprocess.run(
-                                ["tesseract", str(image), "stdout", "--psm", "6"],
-                                check=True,
-                                capture_output=True,
-                                text=True,
-                            )
-                            text = result.stdout
-                            if re.search(
-                                r"boot menu|press enter to boot|enter\s*:\s*boot",
-                                text,
-                                re.I,
-                            ) and now >= next_enter:
-                                if firmware is None:
-                                    hotkey_response = send_key(monitor, "l")
-                                else:
-                                    hotkey_response = ""
-                                enter_response = send_key(monitor, "ret 500")
-                                if "unknown" in hotkey_response.lower() or "unknown" in enter_response.lower():
+                        screen_text = read_screen(image)
+                        print(
+                            f"{name}: screen captured ({image.stat().st_size} bytes); "
+                            f"OCR={screen_text[:500]!r}"
+                        )
+
+                        if re.search(
+                            r"boot menu|press enter to boot|enter\\s*:\\s*boot",
+                            screen_text,
+                            re.I,
+                        ) and not boot_entry_selected:
+                            if firmware is None:
+                                hotkey_response = send_key(monitor, "l")
+                                if "unknown" in hotkey_response.lower():
                                     raise RuntimeError(
-                                        f"{name}: QEMU rejected boot-menu key: "
-                                        f"{hotkey_response!r} {enter_response!r}"
+                                        f"{name}: QEMU rejected live-entry hotkey: "
+                                        f"{hotkey_response!r}"
                                     )
-                                booted = True
-                                next_enter = now + 10
-                                print(f"{name}: selected live entry with hotkey and Enter")
-                            elif booted and re.search(r"applications|chaos home", text, re.I):
-                                print(f"{name}: live desktop detected")
-                                print(f"{name}: screenshot saved to {image}")
-                                return
-                    except (OSError, socket.error, subprocess.CalledProcessError):
-                        pass
+                            enter_response = send_key(monitor, "ret")
+                            if "unknown" in enter_response.lower():
+                                raise RuntimeError(
+                                    f"{name}: QEMU rejected Enter key: {enter_response!r}"
+                                )
+                            boot_entry_selected = True
+                            selected_at = now
+                            print(f"{name}: sent boot selection keys once; waiting for Linux")
+
+                        if re.search(
+                            r"applications|chaos\\s+home|file\\s+manager|terminal",
+                            screen_text,
+                            re.I,
+                        ):
+                            print(f"{name}: live desktop detected")
+                            print(f"{name}: screenshot saved to {image}")
+                            return
+
+                        if (
+                            boot_entry_selected
+                            and selected_at is not None
+                            and now - selected_at > 60
+                            and re.search(
+                                r"boot menu|press enter to boot|enter\\s*:\\s*boot",
+                                screen_text,
+                                re.I,
+                            )
+                        ):
+                            print(
+                                f"{name}: boot menu is still visible 60 seconds "
+                                "after the selection; not sending repeated keys"
+                            )
+                    except (OSError, socket.error, subprocess.CalledProcessError) as exc:
+                        print(f"{name}: screen capture/OCR error: {exc}")
+
                     next_capture = now + 10
                 time.sleep(2)
+
             raise RuntimeError(
-                f"{name}: desktop not detected within 300 seconds; "
-                f"boot entry selected={booted}; OCR was {text!r}"
+                f"{name}: live desktop not detected within 300 seconds; "
+                f"boot entry selected={boot_entry_selected}; "
+                f"last OCR={screen_text!r}; last screenshot={image}"
             )
         finally:
             process.terminate()
