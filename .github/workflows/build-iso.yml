@@ -32,6 +32,9 @@ jobs:
       - name: Audit Debian package names
         run: ./tests/package-audit.sh
 
+      - name: Audit Calamares installer configuration
+        run: python3 tests/installer-config-audit.py
+
       - name: Build live-build container
         run: docker build -t chaos-os-builder build
 
