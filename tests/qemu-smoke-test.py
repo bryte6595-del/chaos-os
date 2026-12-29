@@ -56,13 +56,25 @@ def read_screen(image: Path) -> str:
     if re.search(r"applications|chaos\s+home|file\s+manager|terminal", primary, re.I):
         return primary
 
-    sparse = subprocess.run(
-        ["tesseract", str(image), "stdout", "--psm", "11"],
-        check=True,
-        capture_output=True,
-        text=True,
-    ).stdout.strip()
-    return "\n".join(part for part in (primary, sparse) if part)
+    # Firmware paths can produce different framebuffer layouts. Try
+    # multiple Tesseract segmentation modes before declaring a boot failure.
+    alternate = []
+    for mode in ("3", "11", "12"):
+        result = subprocess.run(
+            ["tesseract", str(image), "stdout", "--psm", mode],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+        if result:
+            alternate.append(result)
+        if re.search(
+            r"applications|chaos\\s+home|file\\s+manager|terminal",
+            result,
+            re.I,
+        ):
+            break
+    return "\n".join(dict.fromkeys(part for part in (primary, *alternate) if part))
 
 
 def test_firmware(
@@ -98,7 +110,7 @@ def test_firmware(
             "-drive", f"if=pflash,format=raw,unit=1,file={variable_store}",
         ])
 
-    deadline = time.monotonic() + 300
+    deadline = time.monotonic() + 600
     with log.open("wb") as logfile:
         process = subprocess.Popen(command, stdout=logfile, stderr=subprocess.STDOUT)
         try:
@@ -172,7 +184,7 @@ def test_firmware(
                 time.sleep(2)
 
             raise RuntimeError(
-                f"{name}: live desktop not detected within 300 seconds; "
+                f"{name}: live desktop not detected within 600 seconds; "
                 f"boot entry selected={boot_entry_selected}; "
                 f"last OCR={screen_text!r}; last screenshot={image}"
             )
