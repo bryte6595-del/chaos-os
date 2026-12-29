@@ -49,7 +49,6 @@ efibootmgr
 
 network-manager
 network-manager-gnome
-network-manager-gnome
 wpasupplicant
 iw
 wireless-regdb
