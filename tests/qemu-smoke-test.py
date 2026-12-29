@@ -69,7 +69,7 @@ def read_screen(image: Path) -> str:
         if result:
             alternate.append(result)
         if re.search(
-            r"applications|chaos\\s+home|file\\s+manager|terminal",
+            r"applications|chaos\s+home|file\s+manager|terminal",
             result,
             re.I,
         ):
