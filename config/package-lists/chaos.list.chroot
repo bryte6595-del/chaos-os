@@ -22,7 +22,12 @@ xfce4-goodies
 xfce4-terminal
 thunar
 thunar-archive-plugin
+file-roller
 thunar-volman
+gvfs
+gvfs-backends
+gvfs-fuse
+udisks2
 ristretto
 mousepad
 lightdm
@@ -44,6 +49,10 @@ efibootmgr
 
 network-manager
 network-manager-gnome
+network-manager-gnome
+wpasupplicant
+iw
+wireless-regdb
 blueman
 bluez
 pipewire
@@ -54,6 +63,8 @@ pulseaudio-utils
 alsa-utils
 
 firefox-esr
+chromium
+geany
 libreoffice
 libreoffice-gtk3
 evince
@@ -92,6 +103,7 @@ timeshift
 
 python3
 python3-gi
+xdg-desktop-portal-gtk
 gir1.2-gtk-3.0
 gir1.2-ayatanaappindicator3-0.1
 fonts-dejavu-core
